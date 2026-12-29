@@ -1,0 +1,75 @@
+import type { ReactNode } from "react";
+import { Wordmark } from "@/components/wordmark";
+
+export function ScreenShell({ children }: { children: ReactNode }) {
+  return (
+    <div
+      style={{
+        width: 390,
+        minHeight: 1280,
+        boxSizing: "border-box",
+        background: "var(--color-ground)",
+        color: "var(--color-text)",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "12px 16px",
+        }}
+      >
+        <Wordmark />
+      </header>
+      {children}
+    </div>
+  );
+}
+
+export function PlaceholderBody({
+  heading,
+  body,
+  designRef,
+}: {
+  heading: string;
+  body: string;
+  designRef: string;
+}) {
+  return (
+    <section style={{ padding: "20px 16px 24px" }}>
+      <h1
+        style={{
+          margin: 0,
+          fontFamily: "var(--font-unbounded)",
+          fontWeight: 900,
+          fontSize: 26,
+          lineHeight: 1.2,
+        }}
+      >
+        {heading}
+      </h1>
+      <p
+        style={{
+          margin: "14px 0 0",
+          fontSize: 16,
+          lineHeight: 1.5,
+          color: "var(--color-text-soft)",
+        }}
+      >
+        {body}
+      </p>
+      <p
+        style={{
+          margin: "24px 0 0",
+          fontSize: 12,
+          color: "var(--color-text-mute)",
+        }}
+      >
+        Screen reference: <code>{designRef}</code>
+      </p>
+    </section>
+  );
+}
