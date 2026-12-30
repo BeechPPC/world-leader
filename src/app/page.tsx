@@ -34,10 +34,17 @@ const nextPlayers = [
   },
 ];
 
+const supremeLeader = {
+  name: "Kenji T.",
+  subline: "Japan · In power for 2h 14m",
+  slogan:
+    "Mum said I would never amount to anything, look at me now... leader of the world.",
+};
+
 export default function Home() {
   return (
     <div
-      className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[800px] mx-auto min-h-screen flex flex-col"
+      className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[1040px] mx-auto min-h-screen flex flex-col"
       style={{
         boxSizing: "border-box",
         background: "var(--color-ground)",
@@ -72,90 +79,81 @@ export default function Home() {
         </Link>
       </header>
 
-      <section style={{ padding: "20px 16px 24px" }}>
-        <div
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            color: "var(--color-lime)",
-          }}
-        >
-          THE WORLD&rsquo;S MOST MEANINGLESS LEADERBOARD
+      <section className="px-4 pt-5 pb-6 lg:px-6 lg:pt-10 lg:pb-12 lg:grid lg:grid-cols-[1fr_minmax(320px,420px)] lg:gap-10 lg:items-center">
+        <div>
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              color: "var(--color-lime)",
+            }}
+          >
+            THE WORLD&rsquo;S MOST MEANINGLESS LEADERBOARD
+          </div>
+          <h1
+            className="text-[30px] md:text-[42px] lg:text-[64px]"
+            style={{
+              margin: "12px 0 0",
+              fontFamily: "var(--font-unbounded)",
+              fontWeight: 900,
+              lineHeight: 1.05,
+            }}
+          >
+            Become a world leader for $1.
+          </h1>
+          <p
+            className="text-[16px] md:text-[18px] lg:max-w-[460px]"
+            style={{
+              margin: "14px 0 0",
+              lineHeight: 1.5,
+              color: "var(--color-text-soft)",
+            }}
+          >
+            Join free at the bottom. Pay $1 to stage a coup on the person above
+            you. They can pay to take it back.
+          </p>
+          <Link
+            href="/join"
+            className="flex items-center justify-center mt-5 lg:max-w-[340px] no-underline"
+            style={{
+              minHeight: 56,
+              borderRadius: 16,
+              background: "var(--color-lime)",
+              color: "var(--color-ground)",
+              fontFamily: "var(--font-unbounded)",
+              fontWeight: 700,
+              fontSize: 15,
+            }}
+          >
+            Join at the bottom · Free
+          </Link>
+          <p
+            className="mt-2.5 text-center lg:text-left"
+            style={{
+              fontSize: 12,
+              color: "var(--color-text-mute)",
+            }}
+          >
+            {/* TODO: replace with live player count + region count from Supabase */}
+            1,203 players across 5 regions
+          </p>
         </div>
-        <h1
-          className="text-[30px] md:text-[42px] lg:text-[56px]"
-          style={{
-            margin: "12px 0 0",
-            fontFamily: "var(--font-unbounded)",
-            fontWeight: 900,
-            lineHeight: 1.1,
-          }}
-        >
-          Become a world leader for $1.
-        </h1>
-        <p
-          className="text-[16px] md:text-[18px]"
-          style={{
-            margin: "14px 0 0",
-            lineHeight: 1.5,
-            color: "var(--color-text-soft)",
-            maxWidth: 560,
-          }}
-        >
-          Join free at the bottom. Pay $1 to stage a coup on the person above
-          you. They can pay to take it back.
-        </p>
-        <Link
-          href="/join"
-          className="md:max-w-[360px]"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 56,
-            marginTop: 20,
-            borderRadius: 16,
-            background: "var(--color-lime)",
-            color: "var(--color-ground)",
-            fontFamily: "var(--font-unbounded)",
-            fontWeight: 700,
-            fontSize: 15,
-            textDecoration: "none",
-          }}
-        >
-          Join at the bottom · Free
-        </Link>
-        <p
-          className="md:text-left"
-          style={{
-            margin: "10px 0 0",
-            textAlign: "center",
-            fontSize: 12,
-            color: "var(--color-text-mute)",
-          }}
-        >
-          {/* TODO: replace with live player count + region count from Supabase */}
-          1,203 players across 5 regions
-        </p>
+
+        {/* Supreme Leader card in the hero, desktop only. */}
+        <div className="hidden lg:block">
+          <SupremeLeaderCard {...supremeLeader} bare />
+        </div>
       </section>
 
       <LiveTicker>Sofia M. overthrew Liam O. for #2 · 12s ago</LiveTicker>
 
-      <SupremeLeaderCard
-        name="Kenji T."
-        subline="Japan · In power for 2h 14m"
-        slogan="Mum said I would never amount to anything, look at me now... leader of the world."
-      />
+      {/* Supreme Leader card in the mobile/tablet position. */}
+      <div className="lg:hidden">
+        <SupremeLeaderCard {...supremeLeader} />
+      </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          padding: "12px 16px 0",
-        }}
-      >
+      <div className="mx-auto w-full lg:max-w-[600px] flex flex-col gap-1 px-4 pt-3 lg:px-0 lg:pt-6">
         {nextPlayers.map((p) => (
           <PlayerRow key={p.rank} {...p} />
         ))}
@@ -163,10 +161,8 @@ export default function Home() {
 
       <Link
         href="/board"
+        className="flex items-center justify-center mt-1.5 lg:mt-2"
         style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           minHeight: 44,
           margin: "6px 16px 0",
           fontSize: 14,
@@ -177,8 +173,8 @@ export default function Home() {
       </Link>
 
       <section
+        className="mx-4 lg:mx-6 mt-4 lg:mt-8"
         style={{
-          margin: "18px 16px 0",
           padding: "18px 16px",
           borderRadius: 20,
           background: "var(--color-surface)",
@@ -195,7 +191,7 @@ export default function Home() {
         >
           HOW IT WORKS
         </h2>
-        <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6">
+        <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6 lg:gap-10 lg:mt-6">
           <HowItWorksStep
             n={1}
             title="Join free"
@@ -215,8 +211,8 @@ export default function Home() {
       </section>
 
       <footer
+        className="mt-auto"
         style={{
-          marginTop: "auto",
           padding: "24px 16px 22px",
           textAlign: "center",
           fontSize: 12,

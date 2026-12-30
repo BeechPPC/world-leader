@@ -2,17 +2,21 @@ export function SupremeLeaderCard({
   name,
   subline,
   slogan,
+  bare = false,
 }: {
   name: string;
   subline: string;
   slogan: string;
+  // When true, drops the mobile outer margin so the card can be placed
+  // inside a layout container (e.g. the desktop hero's right column).
+  bare?: boolean;
 }) {
   return (
     <section
       style={{
         position: "relative",
         overflow: "hidden",
-        margin: "18px 16px 0",
+        margin: bare ? 0 : "18px 16px 0",
         padding: 18,
         borderRadius: 20,
         background: "var(--color-gold-tint)",
