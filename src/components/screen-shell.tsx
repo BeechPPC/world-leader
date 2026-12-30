@@ -4,14 +4,11 @@ import { Wordmark } from "@/components/wordmark";
 export function ScreenShell({ children }: { children: ReactNode }) {
   return (
     <div
+      className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[800px] mx-auto min-h-screen flex flex-col"
       style={{
-        width: 390,
-        minHeight: 1280,
         boxSizing: "border-box",
         background: "var(--color-ground)",
         color: "var(--color-text)",
-        display: "flex",
-        flexDirection: "column",
       }}
     >
       <header

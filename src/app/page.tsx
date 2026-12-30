@@ -37,14 +37,11 @@ const nextPlayers = [
 export default function Home() {
   return (
     <div
+      className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[800px] mx-auto min-h-screen flex flex-col"
       style={{
-        width: 390,
-        minHeight: 1280,
         boxSizing: "border-box",
         background: "var(--color-ground)",
         color: "var(--color-text)",
-        display: "flex",
-        flexDirection: "column",
       }}
     >
       <header
@@ -87,22 +84,23 @@ export default function Home() {
           THE WORLD&rsquo;S MOST MEANINGLESS LEADERBOARD
         </div>
         <h1
+          className="text-[30px] md:text-[42px] lg:text-[56px]"
           style={{
             margin: "12px 0 0",
             fontFamily: "var(--font-unbounded)",
             fontWeight: 900,
-            fontSize: 30,
-            lineHeight: 1.18,
+            lineHeight: 1.1,
           }}
         >
           Become a world leader for $1.
         </h1>
         <p
+          className="text-[16px] md:text-[18px]"
           style={{
             margin: "14px 0 0",
-            fontSize: 16,
             lineHeight: 1.5,
             color: "var(--color-text-soft)",
+            maxWidth: 560,
           }}
         >
           Join free at the bottom. Pay $1 to stage a coup on the person above
@@ -110,6 +108,7 @@ export default function Home() {
         </p>
         <Link
           href="/join"
+          className="md:max-w-[360px]"
           style={{
             display: "flex",
             alignItems: "center",
@@ -128,6 +127,7 @@ export default function Home() {
           Join at the bottom · Free
         </Link>
         <p
+          className="md:text-left"
           style={{
             margin: "10px 0 0",
             textAlign: "center",
@@ -195,14 +195,7 @@ export default function Home() {
         >
           HOW IT WORKS
         </h2>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
-            marginTop: 16,
-          }}
-        >
+        <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6">
           <HowItWorksStep
             n={1}
             title="Join free"
