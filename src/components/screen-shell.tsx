@@ -1,26 +1,48 @@
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/wordmark";
 
-export function ScreenShell({ children }: { children: ReactNode }) {
+type Width = "narrow" | "default" | "wide";
+
+const widthClasses: Record<Width, string> = {
+  narrow: "max-w-[480px] md:max-w-[520px]",
+  default: "max-w-[480px] md:max-w-[640px] lg:max-w-[800px]",
+  wide: "max-w-[480px] md:max-w-[640px] lg:max-w-[1040px]",
+};
+
+export function ScreenShell({
+  children,
+  width = "default",
+  showWordmark = true,
+  header,
+}: {
+  children: ReactNode;
+  width?: Width;
+  showWordmark?: boolean;
+  header?: ReactNode;
+}) {
   return (
     <div
-      className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[800px] mx-auto min-h-screen flex flex-col"
+      className={`w-full ${widthClasses[width]} mx-auto min-h-screen flex flex-col`}
       style={{
         boxSizing: "border-box",
         background: "var(--color-ground)",
         color: "var(--color-text)",
       }}
     >
-      <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "12px 16px",
-        }}
-      >
-        <Wordmark />
-      </header>
+      {header
+        ? header
+        : showWordmark && (
+            <header
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "12px 16px",
+              }}
+            >
+              <Wordmark />
+            </header>
+          )}
       {children}
     </div>
   );

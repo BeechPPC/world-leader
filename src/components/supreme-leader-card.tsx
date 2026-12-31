@@ -3,6 +3,7 @@ export function SupremeLeaderCard({
   subline,
   slogan,
   bare = false,
+  stats,
 }: {
   name: string;
   subline: string;
@@ -10,6 +11,10 @@ export function SupremeLeaderCard({
   // When true, drops the mobile outer margin so the card can be placed
   // inside a layout container (e.g. the desktop hero's right column).
   bare?: boolean;
+  stats?: {
+    inPower: string;
+    toOverthrow: string;
+  };
 }) {
   return (
     <section
@@ -102,6 +107,65 @@ export function SupremeLeaderCard({
       >
         &ldquo;{slogan}&rdquo;
       </blockquote>
+      {stats ? (
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            gap: 10,
+            marginTop: 16,
+          }}
+        >
+          <StatTile label="IN POWER" value={stats.inPower} />
+          <StatTile
+            label="TO OVERTHROW"
+            value={stats.toOverthrow}
+            valueColor="var(--color-gold)"
+          />
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+function StatTile({
+  label,
+  value,
+  valueColor = "var(--color-text)",
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
+  return (
+    <div
+      style={{
+        flex: 1,
+        padding: "10px 12px",
+        borderRadius: 12,
+        background: "var(--color-ground)",
+      }}
+    >
+      <div
+        style={{
+          fontSize: 11,
+          color: "var(--color-text-mute)",
+          letterSpacing: "0.06em",
+        }}
+      >
+        {label}
+      </div>
+      <div
+        style={{
+          marginTop: 2,
+          fontFamily: "var(--font-unbounded)",
+          fontWeight: 700,
+          fontSize: 15,
+          color: valueColor,
+        }}
+      >
+        {value}
+      </div>
+    </div>
   );
 }
