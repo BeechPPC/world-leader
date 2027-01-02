@@ -6,7 +6,7 @@ type Width = "narrow" | "default" | "wide";
 const widthClasses: Record<Width, string> = {
   narrow: "max-w-[480px] md:max-w-[520px]",
   default: "max-w-[480px] md:max-w-[640px] lg:max-w-[800px]",
-  wide: "max-w-[480px] md:max-w-[640px] lg:max-w-[1040px]",
+  wide: "max-w-[480px] md:max-w-[720px] lg:max-w-[1040px] xl:max-w-[1280px]",
 };
 
 export function ScreenShell({
