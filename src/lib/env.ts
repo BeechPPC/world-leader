@@ -32,4 +32,29 @@ export const env = {
     }
     return v;
   },
+  stripePublishableKey: (): string => {
+    const v = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+    if (!v) {
+      throw new Error("Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.");
+    }
+    return v;
+  },
+  // Server-only.
+  stripeSecretKey: (): string => {
+    const v = process.env.STRIPE_SECRET_KEY;
+    if (!v) {
+      throw new Error("Missing STRIPE_SECRET_KEY.");
+    }
+    return v;
+  },
+  // Server-only. Populated after registering the webhook endpoint with Stripe.
+  stripeWebhookSecret: (): string => {
+    const v = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!v) {
+      throw new Error(
+        "Missing STRIPE_WEBHOOK_SECRET. Register a webhook endpoint with Stripe (Developers → Webhooks) and save the signing secret.",
+      );
+    }
+    return v;
+  },
 };
