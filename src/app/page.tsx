@@ -1,47 +1,20 @@
 import Link from "next/link";
+import { LiveRefresher } from "@/components/live-refresher";
 import { LiveTicker } from "@/components/live-ticker";
 import { SupremeLeaderCard } from "@/components/supreme-leader-card";
 import { PlayerRow } from "@/components/player-row";
 import { Wordmark } from "@/components/wordmark";
+import { getLandingData, formatAgo } from "@/lib/board";
 
-const nextPlayers = [
-  {
-    rank: 2,
-    name: "Sofia M.",
-    initials: "SM",
-    initialsColor: "#FFB86B",
-    country: "Brazil",
-    region: "S. America",
-    slogan: "Paid $14 to be here. Worth it.",
-  },
-  {
-    rank: 3,
-    name: "Liam O.",
-    initials: "LO",
-    initialsColor: "#6BF0B0",
-    country: "Ireland",
-    region: "Europe",
-    slogan: "Was #2 for nine glorious minutes.",
-  },
-  {
-    rank: 4,
-    name: "Aroha P.",
-    initials: "AP",
-    initialsColor: "#FF9CC2",
-    country: "New Zealand",
-    region: "Oceania",
-    slogan: "My therapist calls this 'a choice'.",
-  },
-];
+// The landing page reads live board state on every request.
+// Cache Components requires an explicit opt-out of partial prerendering
+// for routes that do uncached data fetches without Suspense.
+export const instant = false;
 
-const supremeLeader = {
-  name: "Kenji T.",
-  subline: "Japan · In power for 2h 14m",
-  slogan:
-    "Mum said I would never amount to anything, look at me now... leader of the world.",
-};
+export default async function Home() {
+  const data = await getLandingData();
+  const isEmpty = data.totalPlayers === 0;
 
-export default function Home() {
   return (
     <div
       className="w-full max-w-[480px] md:max-w-[640px] lg:max-w-[1040px] mx-auto min-h-screen flex flex-col"
@@ -126,7 +99,7 @@ export default function Home() {
               fontSize: 15,
             }}
           >
-            Join at the bottom · Free
+            {isEmpty ? "Be the first · Free" : "Join at the bottom · Free"}
           </Link>
           <p
             className="mt-2.5 text-center lg:text-left"
@@ -135,42 +108,73 @@ export default function Home() {
               color: "var(--color-text-mute)",
             }}
           >
-            {/* TODO: replace with live player count + region count from Supabase */}
-            1,203 players across 5 regions
+            {isEmpty
+              ? "No players yet. The floor is open."
+              : `${data.totalPlayers.toLocaleString()} ${pluralize(
+                  "player",
+                  data.totalPlayers,
+                )} across ${data.regionCount} ${pluralize(
+                  "region",
+                  data.regionCount,
+                )}`}
           </p>
         </div>
 
         {/* Supreme Leader card in the hero, desktop only. */}
-        <div className="hidden lg:block">
-          <SupremeLeaderCard {...supremeLeader} bare />
-        </div>
+        {data.supremeLeader ? (
+          <div className="hidden lg:block">
+            <SupremeLeaderCard
+              name={data.supremeLeader.name}
+              subline={`${data.supremeLeader.country} · In power for ${data.supremeLeader.inPower}`}
+              slogan={data.supremeLeader.slogan ?? "No slogan yet."}
+              bare
+            />
+          </div>
+        ) : null}
       </section>
 
-      <LiveTicker>Sofia M. overthrew Liam O. for #2 · 12s ago</LiveTicker>
+      <LiveRefresher />
+
+      {data.latestCoup ? (
+        <LiveTicker>
+          {data.latestCoup.moverName} took #{data.latestCoup.toPosition} ·{" "}
+          {formatAgo(data.latestCoup.happenedAt)}
+        </LiveTicker>
+      ) : null}
 
       {/* Supreme Leader card in the mobile/tablet position. */}
-      <div className="lg:hidden">
-        <SupremeLeaderCard {...supremeLeader} />
-      </div>
+      {data.supremeLeader ? (
+        <div className="lg:hidden">
+          <SupremeLeaderCard
+            name={data.supremeLeader.name}
+            subline={`${data.supremeLeader.country} · In power for ${data.supremeLeader.inPower}`}
+            slogan={data.supremeLeader.slogan ?? "No slogan yet."}
+          />
+        </div>
+      ) : null}
 
-      <div className="mx-auto w-full lg:max-w-[600px] flex flex-col gap-1 px-4 pt-3 lg:px-0 lg:pt-6">
-        {nextPlayers.map((p) => (
-          <PlayerRow key={p.rank} {...p} />
-        ))}
-      </div>
+      {data.nextPlayers.length > 0 ? (
+        <>
+          <div className="mx-auto w-full lg:max-w-[600px] flex flex-col gap-1 px-4 pt-3 lg:px-0 lg:pt-6">
+            {data.nextPlayers.map((p) => (
+              <PlayerRow key={p.id} {...p} />
+            ))}
+          </div>
 
-      <Link
-        href="/board"
-        className="flex items-center justify-center mt-1.5 lg:mt-2"
-        style={{
-          minHeight: 44,
-          margin: "6px 16px 0",
-          fontSize: 14,
-          fontWeight: 600,
-        }}
-      >
-        See the whole board
-      </Link>
+          <Link
+            href="/board"
+            className="flex items-center justify-center mt-1.5 lg:mt-2"
+            style={{
+              minHeight: 44,
+              margin: "6px 16px 0",
+              fontSize: 14,
+              fontWeight: 600,
+            }}
+          >
+            See the whole board
+          </Link>
+        </>
+      ) : null}
 
       <section
         className="mx-4 lg:mx-6 mt-4 lg:mt-8"
@@ -226,6 +230,10 @@ export default function Home() {
       </footer>
     </div>
   );
+}
+
+function pluralize(word: string, n: number): string {
+  return n === 1 ? word : `${word}s`;
 }
 
 function HowItWorksStep({

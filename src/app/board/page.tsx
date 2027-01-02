@@ -1,180 +1,112 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ScreenShell } from "@/components/screen-shell";
 import { Wordmark } from "@/components/wordmark";
 import { LiveTicker } from "@/components/live-ticker";
+import { LiveRefresher } from "@/components/live-refresher";
 import { SupremeLeaderCard } from "@/components/supreme-leader-card";
 import { PlayerRow } from "@/components/player-row";
 import { BoltIcon } from "@/components/icons";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getBoardData, formatAgo } from "@/lib/board";
 
 export const metadata: Metadata = {
   title: "The board · World Leader Board",
 };
 
+export const instant = false;
+
 const REGIONS = ["World", "N. America", "S. America", "Europe", "Asia", "Oceania"];
 
-const CABINET = [
-  {
-    rank: 2,
-    name: "Sofia M.",
-    initials: "SM",
-    initialsColor: "#FFB86B",
-    country: "Brazil",
-    region: "S. America",
-    slogan: "Paid $14 to be here. Worth it.",
-    movement: { direction: "up" as const, amount: 2 },
-  },
-  {
-    rank: 3,
-    name: "Liam O.",
-    initials: "LO",
-    initialsColor: "#6BF0B0",
-    country: "Ireland",
-    region: "Europe",
-    slogan: "Was #2 for nine glorious minutes.",
-    movement: { direction: "down" as const, amount: 1 },
-  },
-  {
-    rank: 4,
-    name: "Aroha P.",
-    initials: "AP",
-    initialsColor: "#FF9CC2",
-    country: "New Zealand",
-    region: "Oceania",
-    slogan: "My therapist calls this 'a choice'.",
-    movement: { direction: "up" as const, amount: 5 },
-  },
-  {
-    rank: 5,
-    name: "Dave R.",
-    initials: "DR",
-    initialsColor: "#7CE0FF",
-    country: "Canada",
-    region: "N. America",
-    slogan: "Fifth in the world at nothing.",
-    movement: { direction: "up" as const, amount: 1 },
-  },
-  {
-    rank: 6,
-    name: "Yuki S.",
-    initials: "YS",
-    initialsColor: "#B69CFF",
-    country: "Japan",
-    region: "Asia",
-    slogan: "Tell my boss I'm busy.",
-    movement: { direction: "down" as const, amount: 2 },
-  },
-  {
-    rank: 7,
-    name: "Mia K.",
-    initials: "MK",
-    initialsColor: "#FFB86B",
-    country: "Australia",
-    region: "Oceania",
-    slogan: "Putting this on my résumé.",
-    movement: { direction: "down" as const, amount: 1 },
-  },
-  {
-    rank: 8,
-    name: "Carlos V.",
-    initials: "CV",
-    initialsColor: "#6BF0B0",
-    country: "Mexico",
-    region: "N. America",
-    slogan: "Cabinet member. My dog is proud.",
-    movement: { direction: "up" as const, amount: 4 },
-  },
-  {
-    rank: 9,
-    name: "Hana L.",
-    initials: "HL",
-    initialsColor: "#FF9CC2",
-    country: "South Korea",
-    region: "Asia",
-    slogan: "I don't know why I'm here either.",
-    movement: { direction: "none" as const },
-  },
-  {
-    rank: 10,
-    name: "Elsa N.",
-    initials: "EN",
-    initialsColor: "#7CE0FF",
-    country: "Sweden",
-    region: "Europe",
-    slogan: "Clinging on by one dollar.",
-    movement: { direction: "down" as const, amount: 3 },
-  },
-];
+export default async function BoardPage() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-const REGION_WAR = [
-  { name: "Asia", percent: 100, votes: "4,210", leader: true },
-  { name: "Europe", percent: 92, votes: "3,880" },
-  { name: "N. America", percent: 84, votes: "3,540" },
-  { name: "Oceania", percent: 46, votes: "1,920" },
-  { name: "S. America", percent: 31, votes: "1,310" },
-];
+  if (!user) redirect("/join");
 
-export default function BoardPage() {
+  const data = await getBoardData(user.id);
+  if (!data.me) redirect("/join/profile");
+
+  const totalBetween =
+    data.me.position > 11 ? data.me.position - 11 : 0;
+  const minRegionWarVotes = Math.max(
+    ...data.regionWar.map((r) => r.votes),
+    1,
+  );
+
   return (
-    <ScreenShell width="wide" header={<BoardHeader votes={12} />}>
-      <LiveTicker>Sofia M. overthrew Liam O. for #2 · 12s ago</LiveTicker>
+    <ScreenShell width="wide" header={<BoardHeader votes={data.me.votesBalance} />}>
+      <LiveRefresher />
+      {data.latestCoup ? (
+        <LiveTicker>
+          {data.latestCoup.moverName} took #{data.latestCoup.toPosition} ·{" "}
+          {formatAgo(data.latestCoup.happenedAt)}
+        </LiveTicker>
+      ) : null}
 
       <RegionTabs />
 
       <div className="lg:grid lg:grid-cols-[1fr_minmax(320px,380px)] lg:gap-6 lg:px-4 lg:pt-2">
         <div>
-          <SupremeLeaderCard
-            name="Kenji T."
-            subline="Japan · Asia"
-            slogan="Mum said I would never amount to anything, look at me now... leader of the world."
-            stats={{ inPower: "2h 14m", toOverthrow: "5 votes" }}
-          />
-
-          <SectionHeading sideNote="Top 10 · 2 votes per spot">
-            THE CABINET
-          </SectionHeading>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 4,
-              padding: "0 16px",
-            }}
-          >
-            {CABINET.map((p) => (
-              <PlayerRow key={p.rank} {...p} truncateSlogan minHeight={56} />
-            ))}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "14px 16px 4px",
-              fontSize: 12,
-              color: "var(--color-text-mute)",
-            }}
-          >
-            <span
-              style={{
-                flex: 1,
-                height: 1,
-                background: "var(--color-line)",
+          {data.supremeLeader ? (
+            <SupremeLeaderCard
+              name={data.supremeLeader.name}
+              subline={`${data.supremeLeader.country} · ${data.supremeLeader.region}`}
+              slogan={data.supremeLeader.slogan ?? "No slogan yet."}
+              stats={{
+                inPower: data.supremeLeader.inPower,
+                toOverthrow: "5 votes",
               }}
             />
-            <span>35 players between you and the Cabinet</span>
-            <span
+          ) : null}
+
+          {data.cabinet.length > 0 ? (
+            <>
+              <SectionHeading sideNote="Top 10 · 2 votes per spot">
+                THE CABINET
+              </SectionHeading>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                  padding: "0 16px",
+                }}
+              >
+                {data.cabinet.map((p) => (
+                  <PlayerRow
+                    key={p.id}
+                    {...p}
+                    truncateSlogan
+                    minHeight={56}
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          {totalBetween > 0 ? (
+            <div
               style={{
-                flex: 1,
-                height: 1,
-                background: "var(--color-line)",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "14px 16px 4px",
+                fontSize: 12,
+                color: "var(--color-text-mute)",
               }}
-            />
-          </div>
+            >
+              <span style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
+              <span>{totalBetween} between you and the Cabinet</span>
+              <span style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
+            </div>
+          ) : null}
 
           <SectionHeading sideNote="1 vote per spot" paddingTop={14}>
-            THE BACKBENCH
+            {data.me.position >= 11 ? "THE BACKBENCH" : "YOUR NEIGHBOURHOOD"}
           </SectionHeading>
           <div
             style={{
@@ -184,40 +116,50 @@ export default function BoardPage() {
               padding: "0 16px",
             }}
           >
-            <PlayerRow
-              rank={46}
-              name="Lukas W."
-              initials="LW"
-              initialsColor="#B69CFF"
-              country="Germany"
-              region="Europe"
-              slogan="Sorry, not sorry."
-              movement={{ direction: "up", amount: 1 }}
-              truncateSlogan
-              minHeight={56}
+            {data.above ? (
+              <PlayerRow
+                {...data.above}
+                truncateSlogan
+                minHeight={56}
+                movement={{ direction: "none" }}
+              />
+            ) : null}
+            <YouBackbenchCard
+              me={data.me}
             />
-            <YouBackbenchCard />
-            <PlayerRow
-              rank={48}
-              name="Priya D."
-              initials="PD"
-              initialsColor="#7CE0FF"
-              country="India"
-              region="Asia"
-              slogan="Just here for the view."
-              movement={{ direction: "none" }}
-              truncateSlogan
-              minHeight={56}
-            />
+            {data.below ? (
+              <PlayerRow
+                {...data.below}
+                truncateSlogan
+                minHeight={56}
+                movement={{ direction: "none" }}
+              />
+            ) : (
+              <div
+                style={{
+                  padding: "14px 12px",
+                  borderRadius: 14,
+                  border: "1.5px dashed var(--color-border)",
+                  textAlign: "center",
+                  fontSize: 13,
+                  color: "var(--color-text-mute)",
+                }}
+              >
+                Nobody is below you. You are the floor.
+              </div>
+            )}
           </div>
         </div>
 
         <div>
-          <RegionWar />
+          <RegionWar regions={data.regionWar} maxVotes={minRegionWarVotes} />
         </div>
       </div>
 
-      <BuyBar />
+      <BuyBar
+        showPacks={data.me.hasPurchased}
+        aboveName={data.above?.name}
+      />
     </ScreenShell>
   );
 }
@@ -233,7 +175,7 @@ function BoardHeader({ votes }: { votes: number }) {
       }}
     >
       <Wordmark />
-      <button
+      <div
         style={{
           display: "flex",
           alignItems: "center",
@@ -246,7 +188,6 @@ function BoardHeader({ votes }: { votes: number }) {
           color: "var(--color-text)",
           fontSize: 13,
           fontWeight: 600,
-          cursor: "pointer",
         }}
       >
         <BoltIcon fill="var(--color-lime)" />
@@ -254,14 +195,15 @@ function BoardHeader({ votes }: { votes: number }) {
           <span style={{ fontFamily: "var(--font-unbounded)", fontWeight: 700 }}>
             {votes}
           </span>{" "}
-          votes
+          {votes === 1 ? "vote" : "votes"}
         </span>
-      </button>
+      </div>
     </header>
   );
 }
 
 function RegionTabs() {
+  // V1: static. Region filtering is an open decision in the brief.
   return (
     <nav
       aria-label="Regions"
@@ -283,7 +225,9 @@ function RegionTabs() {
               minHeight: 44,
               padding: "0 16px",
               borderRadius: 999,
-              border: `1.5px solid ${active ? "var(--color-lime)" : "var(--color-border)"}`,
+              border: `1.5px solid ${
+                active ? "var(--color-lime)" : "var(--color-border)"
+              }`,
               background: active ? "var(--color-lime)" : "transparent",
               color: active ? "var(--color-ground)" : "var(--color-text-soft)",
               fontSize: 13,
@@ -291,6 +235,7 @@ function RegionTabs() {
               flex: "none",
               cursor: "pointer",
             }}
+            disabled={!active}
           >
             {r}
           </button>
@@ -338,7 +283,11 @@ function SectionHeading({
   );
 }
 
-function YouBackbenchCard() {
+function YouBackbenchCard({
+  me,
+}: {
+  me: NonNullable<Awaited<ReturnType<typeof getBoardData>>["me"]>;
+}) {
   return (
     <div
       style={{
@@ -354,7 +303,7 @@ function YouBackbenchCard() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "34px 36px minmax(0, 1fr) auto",
+          gridTemplateColumns: "34px 36px minmax(0, 1fr)",
           alignItems: "center",
           columnGap: 10,
         }}
@@ -363,11 +312,11 @@ function YouBackbenchCard() {
           style={{
             fontFamily: "var(--font-unbounded)",
             fontWeight: 700,
-            fontSize: 15,
+            fontSize: me.position >= 1000 ? 13 : 15,
             color: "var(--color-lime)",
           }}
         >
-          47
+          {me.position}
         </div>
         <div
           aria-hidden="true"
@@ -375,7 +324,7 @@ function YouBackbenchCard() {
             width: 36,
             height: 36,
             borderRadius: "50%",
-            background: "var(--color-lime)",
+            background: me.initialsColor,
             color: "var(--color-ground)",
             fontSize: 12,
             fontWeight: 700,
@@ -384,12 +333,12 @@ function YouBackbenchCard() {
             justifyContent: "center",
           }}
         >
-          CB
+          {me.initials}
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>You</div>
           <div style={{ fontSize: 12, color: "var(--color-text-soft)" }}>
-            Australia · #6 in Oceania
+            {me.country} · {me.regionLabel}
           </div>
           <Link
             href="/slogan"
@@ -401,53 +350,23 @@ function YouBackbenchCard() {
               color: "var(--color-lime)",
             }}
           >
-            Pick your campaign slogan
+            {me.slogan
+              ? `"${me.slogan}"`
+              : "Pick your campaign slogan"}
           </Link>
         </div>
-        <div
-          style={{
-            fontSize: 12,
-            fontWeight: 700,
-            color: "var(--color-coral)",
-          }}
-        >
-          ▼ 1
-        </div>
       </div>
-      <button
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          minHeight: 48,
-          padding: "8px 12px",
-          borderRadius: 12,
-          border: 0,
-          background: "var(--color-coral)",
-          color: "var(--color-ground)",
-          textAlign: "left",
-          cursor: "pointer",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
-          Lukas W. staged a coup
-        </span>
-        <span
-          style={{
-            fontSize: 13,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-          }}
-        >
-          Take #46 back · $1
-        </span>
-      </button>
     </div>
   );
 }
 
-function RegionWar() {
+function RegionWar({
+  regions,
+  maxVotes,
+}: {
+  regions: { name: string; votes: number }[];
+  maxVotes: number;
+}) {
   return (
     <section
       className="mx-4 lg:mx-0 mt-[22px] lg:mt-0"
@@ -487,8 +406,14 @@ function RegionWar() {
           marginTop: 14,
         }}
       >
-        {REGION_WAR.map((r) => (
-          <RegionBar key={r.name} {...r} />
+        {regions.map((r, i) => (
+          <RegionBar
+            key={r.name}
+            name={r.name}
+            votes={r.votes}
+            percent={(r.votes / maxVotes) * 100}
+            leader={i === 0 && r.votes > 0}
+          />
         ))}
       </div>
     </section>
@@ -503,7 +428,7 @@ function RegionBar({
 }: {
   name: string;
   percent: number;
-  votes: string;
+  votes: number;
   leader?: boolean;
 }) {
   return (
@@ -530,7 +455,7 @@ function RegionBar({
             display: "block",
             height: 10,
             borderRadius: 999,
-            width: `${percent}%`,
+            width: `${Math.max(2, percent)}%`,
             background: leader
               ? "var(--color-lime)"
               : "var(--color-bar-idle)",
@@ -546,13 +471,20 @@ function RegionBar({
           color: "var(--color-text-soft)",
         }}
       >
-        {votes}
+        {votes.toLocaleString()}
       </span>
     </div>
   );
 }
 
-function BuyBar() {
+function BuyBar({
+  showPacks,
+  aboveName,
+}: {
+  showPacks: boolean;
+  aboveName: string | undefined;
+}) {
+  const ctaLabel = aboveName ? `Overthrow ${aboveName} · $1` : "Climb 1 spot · $1";
   const packs = [
     { votes: 1, price: "$1", per: "$1.00 each", selected: true },
     { votes: 10, price: "$5", per: "50c each", selected: false },
@@ -571,58 +503,65 @@ function BuyBar() {
         borderRadius: "24px 24px 0 0",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-          gap: 8,
-        }}
-      >
-        {packs.map((p) => (
-          <button
-            key={p.votes}
-            aria-pressed={p.selected}
-            style={{
-              minHeight: 72,
-              padding: "8px 4px",
-              borderRadius: 14,
-              border: `1.5px solid ${p.selected ? "var(--color-lime)" : "var(--color-border)"}`,
-              background: p.selected
-                ? "var(--color-lime-tint)"
-                : "var(--color-ground)",
-              color: "var(--color-text)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 2,
-              cursor: "pointer",
-            }}
-          >
-            <span
+      {showPacks ? (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          {packs.map((p) => (
+            <button
+              key={p.votes}
+              aria-pressed={p.selected}
+              disabled
               style={{
-                fontFamily: "var(--font-unbounded)",
-                fontWeight: 700,
-                fontSize: 18,
-                color: p.selected
-                  ? "var(--color-lime)"
-                  : "var(--color-text)",
+                minHeight: 72,
+                padding: "8px 4px",
+                borderRadius: 14,
+                border: `1.5px solid ${
+                  p.selected ? "var(--color-lime)" : "var(--color-border)"
+                }`,
+                background: p.selected
+                  ? "var(--color-lime-tint)"
+                  : "var(--color-ground)",
+                color: "var(--color-text)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 2,
+                cursor: "not-allowed",
+                opacity: 0.85,
               }}
             >
-              {p.votes}
-            </span>
-            <span style={{ fontSize: 13, fontWeight: 700 }}>{p.price}</span>
-            <span style={{ fontSize: 11, color: "var(--color-text-mute)" }}>
-              {p.per}
-            </span>
-          </button>
-        ))}
-      </div>
+              <span
+                style={{
+                  fontFamily: "var(--font-unbounded)",
+                  fontWeight: 700,
+                  fontSize: 18,
+                  color: p.selected
+                    ? "var(--color-lime)"
+                    : "var(--color-text)",
+                }}
+              >
+                {p.votes}
+              </span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{p.price}</span>
+              <span style={{ fontSize: 11, color: "var(--color-text-mute)" }}>
+                {p.per}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <button
+        disabled
         style={{
           width: "100%",
           minHeight: 56,
-          marginTop: 12,
           border: 0,
           borderRadius: 16,
           background: "var(--color-lime)",
@@ -630,10 +569,11 @@ function BuyBar() {
           fontFamily: "var(--font-unbounded)",
           fontWeight: 700,
           fontSize: 15,
-          cursor: "pointer",
+          cursor: "not-allowed",
+          opacity: 0.85,
         }}
       >
-        Climb 1 spot · $1
+        {ctaLabel}
       </button>
       <p
         style={{
@@ -643,7 +583,7 @@ function BuyBar() {
           color: "var(--color-text-mute)",
         }}
       >
-        Means absolutely nothing. No prizes. No refunds.
+        Payments wire up when Stripe lands. Means absolutely nothing. No prizes. No refunds.
       </p>
     </section>
   );

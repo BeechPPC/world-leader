@@ -1,20 +1,84 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ScreenShell } from "@/components/screen-shell";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { countryByCode, regionName } from "@/lib/countries";
 
 export const metadata: Metadata = {
   title: "You're on the board · World Leader Board",
 };
 
-export default function WelcomePage() {
+export const instant = false;
+
+export default async function WelcomePage() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/join");
+
+  const { data: me } = await supabase
+    .from("players")
+    .select("id, display_name, country_code, region, position, slogans(text)")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!me) redirect("/join/profile");
+
+  type PlayerRec = {
+    id: string;
+    display_name: string;
+    country_code: string;
+    region: string;
+    position: number;
+    slogans: { text: string } | null;
+  };
+  const meTyped = me as unknown as PlayerRec;
+
+  // Fetch the player directly above (position - 1) and count below.
+  const [aboveRes, totalCountRes, regionCountRes] = await Promise.all([
+    meTyped.position > 1
+      ? supabase
+          .from("players")
+          .select("id, display_name, country_code, region, position")
+          .eq("position", meTyped.position - 1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.from("players").select("*", { count: "exact", head: true }),
+    supabase
+      .from("players")
+      .select("*", { count: "exact", head: true })
+      .eq("region", meTyped.region),
+  ]);
+
+  const playerAbove = aboveRes.data as
+    | {
+        id: string;
+        display_name: string;
+        country_code: string;
+        region: string;
+        position: number;
+      }
+    | null;
+  const totalPlayers = totalCountRes.count ?? 0;
+  const myRegionTotal = regionCountRes.count ?? 0;
+  const myRegionRank = await supabase
+    .from("players")
+    .select("*", { count: "exact", head: true })
+    .eq("region", meTyped.region)
+    .lte("position", meTyped.position)
+    .then((r) => r.count ?? 0);
+
+  const isSupreme = meTyped.position === 1;
+  const isFloor = meTyped.position === totalPlayers;
+
+  const myCountry = countryByCode(meTyped.country_code);
+  const regionLabel = regionName(meTyped.region as Parameters<typeof regionName>[0]);
+
   return (
     <ScreenShell width="narrow" showWordmark={false}>
-      <section
-        style={{
-          padding: "56px 16px 0",
-          textAlign: "center",
-        }}
-      >
+      <section style={{ padding: "56px 16px 0", textAlign: "center" }}>
         <div
           style={{
             fontSize: 12,
@@ -32,10 +96,10 @@ export default function WelcomePage() {
             fontFamily: "var(--font-unbounded)",
             fontWeight: 900,
             lineHeight: 1,
-            color: "var(--color-lime)",
+            color: isSupreme ? "var(--color-gold)" : "var(--color-lime)",
           }}
         >
-          #1,204
+          #{meTyped.position.toLocaleString()}
         </div>
         <h1
           style={{
@@ -46,7 +110,11 @@ export default function WelcomePage() {
             lineHeight: 1.3,
           }}
         >
-          in the world. Dead last.
+          {isSupreme
+            ? "in the world. Supreme Leader."
+            : isFloor
+              ? "in the world. Dead last."
+              : "in the world."}
         </h1>
         <div
           style={{
@@ -61,66 +129,50 @@ export default function WelcomePage() {
             color: "var(--color-text-soft)",
           }}
         >
-          #88 of 88 in Oceania
+          #{myRegionRank} of {myRegionTotal} in {regionLabel}
         </div>
       </section>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          padding: "32px 16px 0",
-        }}
-      >
-        <NeighbourRow
-          rank={1203}
-          initials="TH"
-          initialsColor="#7CE0FF"
-          name="Tom H."
-          sub="United Kingdom · Europe"
-          slogan="Paid actual money for this."
-        />
-        <YouRow
-          rank={1204}
-          initials="CB"
-          name="You"
-          sub="Australia · Oceania"
-          slogan="Just here for the view."
-        />
-        <div
-          style={{
-            padding: "14px 12px",
-            borderRadius: 14,
-            border: "1.5px dashed var(--color-border)",
-            textAlign: "center",
-            fontSize: 13,
-            color: "var(--color-text-mute)",
-          }}
-        >
-          Nobody is below you. You are the floor.
-        </div>
-      </div>
-
       <div style={{ marginTop: "auto", padding: "28px 16px 20px" }}>
-        <Link
-          href="/board"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 56,
-            borderRadius: 16,
-            background: "var(--color-lime)",
-            color: "var(--color-ground)",
-            fontFamily: "var(--font-unbounded)",
-            fontWeight: 700,
-            fontSize: 15,
-            textDecoration: "none",
-          }}
-        >
-          Overthrow Tom H. · $1
-        </Link>
+        {playerAbove ? (
+          <Link
+            href="/board"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: 56,
+              borderRadius: 16,
+              background: "var(--color-lime)",
+              color: "var(--color-ground)",
+              fontFamily: "var(--font-unbounded)",
+              fontWeight: 700,
+              fontSize: 15,
+              textDecoration: "none",
+            }}
+          >
+            Overthrow {playerAbove.display_name} · $1
+          </Link>
+        ) : (
+          <Link
+            href="/board"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: 56,
+              borderRadius: 16,
+              background: "var(--color-lime)",
+              color: "var(--color-ground)",
+              fontFamily: "var(--font-unbounded)",
+              fontWeight: 700,
+              fontSize: 15,
+              textDecoration: "none",
+            }}
+          >
+            See the board
+          </Link>
+        )}
         <p
           style={{
             margin: "10px 0 0",
@@ -129,7 +181,7 @@ export default function WelcomePage() {
             color: "var(--color-text-mute)",
           }}
         >
-          One tap with Apple Pay, Google Pay or card
+          {myCountry ? `Fighting for ${myCountry.name}` : "Welcome in."}
         </p>
         <Link
           href="/board"
@@ -147,152 +199,5 @@ export default function WelcomePage() {
         </Link>
       </div>
     </ScreenShell>
-  );
-}
-
-function NeighbourRow({
-  rank,
-  initials,
-  initialsColor,
-  name,
-  sub,
-  slogan,
-}: {
-  rank: number;
-  initials: string;
-  initialsColor: string;
-  name: string;
-  sub: string;
-  slogan: string;
-}) {
-  return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "52px 36px minmax(0, 1fr)",
-        alignItems: "center",
-        columnGap: 10,
-        padding: "9px 12px",
-        borderRadius: 14,
-        background: "var(--color-surface)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font-unbounded)",
-          fontWeight: 700,
-          fontSize: 13,
-          color: "var(--color-text-soft)",
-        }}
-      >
-        {rank.toLocaleString()}
-      </div>
-      <div
-        aria-hidden="true"
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: "50%",
-          background: initialsColor,
-          color: "var(--color-ground)",
-          fontSize: 12,
-          fontWeight: 700,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {initials}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{name}</div>
-        <div style={{ fontSize: 12, color: "var(--color-text-mute)" }}>
-          {sub}
-        </div>
-        <div
-          style={{
-            fontSize: 12,
-            fontStyle: "italic",
-            color: "var(--color-text-soft)",
-            marginTop: 2,
-          }}
-        >
-          &ldquo;{slogan}&rdquo;
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function YouRow({
-  rank,
-  initials,
-  name,
-  sub,
-  slogan,
-}: {
-  rank: number;
-  initials: string;
-  name: string;
-  sub: string;
-  slogan: string;
-}) {
-  return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "52px 36px minmax(0, 1fr)",
-        alignItems: "center",
-        columnGap: 10,
-        padding: 12,
-        borderRadius: 16,
-        background: "var(--color-lime-tint)",
-        border: "1.5px solid var(--color-lime)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font-unbounded)",
-          fontWeight: 700,
-          fontSize: 13,
-          color: "var(--color-lime)",
-        }}
-      >
-        {rank.toLocaleString()}
-      </div>
-      <div
-        aria-hidden="true"
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: "50%",
-          background: "var(--color-lime)",
-          color: "var(--color-ground)",
-          fontSize: 12,
-          fontWeight: 700,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {initials}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>{name}</div>
-        <div style={{ fontSize: 12, color: "var(--color-text-soft)" }}>
-          {sub}
-        </div>
-        <div
-          style={{
-            fontSize: 12,
-            fontStyle: "italic",
-            color: "var(--color-text)",
-            marginTop: 2,
-          }}
-        >
-          &ldquo;{slogan}&rdquo;
-        </div>
-      </div>
-    </div>
   );
 }
