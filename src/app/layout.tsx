@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Unbounded, Inter } from "next/font/google";
+import { HashAuthHandler } from "@/components/hash-auth-handler";
 import "./globals.css";
 
 const unbounded = Unbounded({
@@ -26,7 +27,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${unbounded.variable} ${inter.variable}`}>
-      <body>{children}</body>
+      <body>
+        <HashAuthHandler />
+        {children}
+      </body>
     </html>
   );
 }
