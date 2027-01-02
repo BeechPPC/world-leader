@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { BackChevron } from "@/components/icons";
 
+// Step header for the two-screen join flow. Rendered inside the shell's
+// full-width header band, so it contributes vertical padding and content
+// only — horizontal padding comes from the shell's container.
+
 export function StepHeader({
   step,
   total,
@@ -13,12 +17,12 @@ export function StepHeader({
   backLabel?: string;
 }) {
   return (
-    <header
+    <div
       style={{
         display: "flex",
         alignItems: "center",
         gap: 10,
-        padding: "10px 16px 6px 6px",
+        padding: "12px 0",
       }}
     >
       <Link
@@ -27,10 +31,12 @@ export function StepHeader({
         style={{
           width: 44,
           height: 44,
+          marginLeft: -12,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           color: "var(--color-text)",
+          borderRadius: 999,
         }}
       >
         <BackChevron />
@@ -40,6 +46,7 @@ export function StepHeader({
         aria-label={`Step ${step} of ${total}`}
         style={{
           flex: 1,
+          maxWidth: 360,
           display: "grid",
           gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
           gap: 6,
@@ -66,7 +73,7 @@ export function StepHeader({
       >
         Step {step} of {total}
       </span>
-    </header>
+    </div>
   );
 }
 
@@ -80,12 +87,12 @@ export function ScreenTitleHeader({
   backLabel?: string;
 }) {
   return (
-    <header
+    <div
       style={{
         display: "flex",
         alignItems: "center",
         gap: 4,
-        padding: "10px 16px 6px 6px",
+        padding: "12px 0",
       }}
     >
       <Link
@@ -94,10 +101,12 @@ export function ScreenTitleHeader({
         style={{
           width: 44,
           height: 44,
+          marginLeft: -12,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           color: "var(--color-text)",
+          borderRadius: 999,
         }}
       >
         <BackChevron />
@@ -112,6 +121,6 @@ export function ScreenTitleHeader({
       >
         {title}
       </h1>
-    </header>
+    </div>
   );
 }

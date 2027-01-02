@@ -13,6 +13,7 @@ export default function JoinSignInPage() {
   return (
     <ScreenShell
       width="narrow"
+      card
       header={<StepHeader step={1} total={2} backHref="/" />}
     >
       <section style={{ padding: "28px 16px 0" }}>

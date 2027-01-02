@@ -77,7 +77,7 @@ export default async function WelcomePage() {
   const regionLabel = regionName(meTyped.region as Parameters<typeof regionName>[0]);
 
   return (
-    <ScreenShell width="narrow" showWordmark={false}>
+    <ScreenShell width="narrow" card>
       <section style={{ padding: "56px 16px 0", textAlign: "center" }}>
         <div
           style={{

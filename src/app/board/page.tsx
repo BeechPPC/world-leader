@@ -166,12 +166,12 @@ export default async function BoardPage() {
 
 function BoardHeader({ votes }: { votes: number }) {
   return (
-    <header
+    <div
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "18px 16px 12px",
+        padding: "14px 0",
       }}
     >
       <Wordmark />
@@ -198,7 +198,7 @@ function BoardHeader({ votes }: { votes: number }) {
           {votes === 1 ? "vote" : "votes"}
         </span>
       </div>
-    </header>
+    </div>
   );
 }
 

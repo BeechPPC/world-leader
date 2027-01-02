@@ -36,6 +36,7 @@ export default async function JoinProfilePage() {
   return (
     <ScreenShell
       width="narrow"
+      card
       header={<StepHeader step={2} total={2} backHref="/join" />}
     >
       <section style={{ padding: "28px 16px 0" }}>

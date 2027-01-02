@@ -37,6 +37,7 @@ export default function SloganPage() {
   return (
     <ScreenShell
       width="narrow"
+      card
       header={
         <ScreenTitleHeader
           title="Pick your campaign slogan"
